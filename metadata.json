@@ -1,0 +1,6 @@
+{
+  "name": "Bubbly — Editorial Bubble Dispenser Waitlist",
+  "description": "Join the waitlist for Bubbly, the sleek USB-C rechargeable, leak-proof bridal and event bubble gun with hands-free crossbody strap and photo-ready finishes.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
