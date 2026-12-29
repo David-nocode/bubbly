@@ -136,6 +136,7 @@ export const FeatureOverlay: React.FC<FeatureOverlayProps> = ({
       const result = await onSubmitWaitlist(entry);
       if (result.errorMessage && !result.savedToSheet) {
         setFormError(result.errorMessage);
+        return;
       }
       setSubmissionResult({
         savedToSheet: result.savedToSheet,

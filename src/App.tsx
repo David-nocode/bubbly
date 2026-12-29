@@ -265,6 +265,47 @@ export default function App() {
         setExpandedInputId(`${prefix}-amount`);
       }
 
+      // Primary path: POST to /api/waitlist (Vercel serverless / Express route -> Google Apps Script)
+      let webhookError: string | undefined;
+      try {
+        const res = await fetch('/api/waitlist', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(entry),
+        });
+        const data = (await res.json().catch(() => ({}))) as {
+          ok?: boolean;
+          error?: string;
+          code?: string;
+        };
+
+        if (res.ok && data.ok) {
+          return { savedToSheet: true };
+        }
+
+        if (res.status === 400) {
+          return {
+            savedToSheet: false,
+            errorMessage: data.error || 'Please check your waitlist details.',
+          };
+        }
+
+        if (data.code === 'WEBHOOK_NOT_CONFIGURED') {
+          webhookError =
+            'Waitlist endpoint is not connected to your Google Sheet yet.';
+        } else {
+          setQueuedEntries((prev) => [...prev, entry]);
+          return {
+            savedToSheet: false,
+            errorMessage:
+              data.error ||
+              `Could not save to Google Sheet (HTTP ${res.status}).`,
+          };
+        }
+      } catch {
+        webhookError = 'Could not reach /api/waitlist to save your entry.';
+      }
+
       const token = getCachedAccessToken();
 
       if (token && connectedSheet) {
@@ -306,9 +347,12 @@ export default function App() {
         }
       }
 
-      // Not signed in yet: queue in memory and prompt Google Sheets connection
+      // Not configured yet: keep queued in memory and report why it wasn't saved
       setQueuedEntries((prev) => [...prev, entry]);
-      return { savedToSheet: false };
+      return {
+        savedToSheet: false,
+        errorMessage: webhookError,
+      };
     },
     [connectedSheet, loadRows, persistConnectedSheet],
   );
@@ -407,7 +451,11 @@ export default function App() {
         };
         setInlineSubmitting(true);
         try {
-          await handleSubmitWaitlist(entry);
+          const result = await handleSubmitWaitlist(entry);
+          if (!result.savedToSheet && result.errorMessage) {
+            setInlineError(result.errorMessage);
+            return;
+          }
           inlineSessionRef.current += 1;
           setInlineStep('done');
         } finally {
@@ -647,7 +695,7 @@ export default function App() {
                 {inlineError && (
                   <p
                     role="alert"
-                    className="absolute top-full left-0 mt-1 px-2 py-0.5 bg-[#EBE9E4] border border-red-700/25 text-[11px] font-medium text-red-700 whitespace-nowrap pointer-events-none text-left"
+                    className="absolute top-full left-0 mt-1 px-2 py-0.5 bg-[#EBE9E4] border border-red-700/25 text-[11px] font-medium text-red-700 w-max max-w-[min(86vw,340px)] leading-snug pointer-events-none text-left"
                   >
                     {inlineError}
                   </p>
