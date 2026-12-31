@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Analytics } from '@vercel/analytics/react';
 import { User } from 'firebase/auth';
 import {
   ArrowLeft,
@@ -831,6 +832,7 @@ export default function App() {
         onRefreshRows={handleRefreshRows}
         onSyncQueuedEntries={handleSyncQueuedEntries}
       />
+      <Analytics />
     </div>
   );
 }
